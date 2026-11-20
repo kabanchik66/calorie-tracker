@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калории и вес</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Калории">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f7dff">
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #1d2330; --muted: #6b7385;
+    --line: #e2e5ec; --accent: #2f7dff; --accent-soft: #e6f0ff;
+    --ok: #22a06b; --warn: #e5484d; --p: #2f7dff; --f: #f5a524; --c: #22a06b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --card: #1b2029; --text: #e8ebf2; --muted: #8e97aa;
+      --line: #2b3240; --accent: #5b9bff; --accent-soft: #1e2b45;
+      --ok: #3dc28a; --warn: #ff6b70; --p: #5b9bff; --f: #f7b955; --c: #3dc28a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 4px 0 12px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  nav { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  nav button { flex: 1; min-width: 100px; padding: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); border-radius: 10px; cursor: pointer; font-size: 15px; }
+  nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .row > * { flex: 1; min-width: 110px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--text); font-size: 15px; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button.btn { padding: 9px 14px; border: 0; border-radius: 8px; background: var(--accent);
+    color: #fff; cursor: pointer; font-size: 15px; flex: 0 0 auto; min-width: 0; }
+  button.btn.sec { background: var(--accent-soft); color: var(--accent); }
+  button.btn.danger { background: transparent; color: var(--warn); border: 1px solid var(--line); }
+  button.x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px;
+    padding: 0 6px; line-height: 1; }
+  button.x:hover { color: var(--warn); }
+  .muted { color: var(--muted); }
+  .datebar { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .datebar input { flex: 1; }
+  .datebar button { padding: 8px 14px; }
+  .big { font-size: 28px; font-weight: 700; }
+  .bar { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .bar > div { height: 100%; background: var(--accent); border-radius: 6px; transition: width .25s; }
+  .bar > div.over { background: var(--warn); }
+  .macros { display: flex; gap: 8px; margin-top: 10px; }
+  .macro { flex: 1; padding: 8px; border-radius: 8px; background: var(--bg); text-align: center; }
+  .macro b { display: block; font-size: 17px; }
+  .macro span { font-size: 12px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .meal-h { font-weight: 600; padding-top: 12px; border-bottom: 2px solid var(--line); }
+  details summary { cursor: pointer; color: var(--accent); margin-bottom: 8px; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .stat { flex: 1; min-width: 100px; padding: 8px 10px; background: var(--bg); border-radius: 8px; }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  svg text { fill: var(--muted); font-size: 11px; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text);
+    color: var(--bg); padding: 9px 16px; border-radius: 8px; opacity: 0; pointer-events: none;
+    transition: opacity .2s; max-width: 90vw; }
+  #toast.show { opacity: .95; }
+  .good { color: var(--ok); } .bad { color: var(--warn); }
+  .hit { background: var(--accent-soft); border-radius: 4px; }
+  .ver { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  details.day { padding: 10px 14px; }
+  details.day > summary { color: var(--text); margin: 0; }
+  body { -webkit-text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+  /* Телефоны: шрифт полей 16px (иначе iPhone приближает страницу при вводе), компактнее отступы */
+  @media (max-width: 600px) {
+    input, select { font-size: 16px; }
+    .wrap { padding: 10px; }
+    .card { padding: 12px; }
+    nav button { min-width: calc(33% - 6px); font-size: 14px; padding: 10px 4px; }
+    .row > * { min-width: 90px; }
+    td, th { padding: 6px 2px; font-size: 13px; }
+    .big { font-size: 24px; }
+    #foodTable { overflow-x: auto; }
+    #toast { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🥗 Калории и вес <span class="ver" id="ver"></span></h1>
+  <nav id="nav"></nav>
+  <div id="view"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============ ДАННЫЕ ============ */
+const KEY = 'calorie-tracker-v1';
+
+// ===== ВЕРСИИ =====
+// Новую версию добавляйте СВЕРХУ списка. Номер самой верхней записи — текущая версия приложения
+// (показывается в заголовке, в «Цель и профиль» и используется для обновления офлайн-копии).
+const CHANGELOG = [
+  { v: '1.1', date: '2026-11-20', items: [
+    'Работа без интернета: после первого открытия по ссылке приложение запускается и офлайн',
+    'Номер версии и список изменений («Цель и профиль» → «О приложении»), кнопка «Проверить обновление»',
+    'Подгонка под телефон (iPhone), значок для экрана «Домой»'
+  ] },
+  { v: '1.0', date: '2026-11-18', items: [
+    'Дневник питания по дням и приёмам пищи, учёт веса с графиками, история',
+    'Расчёт нормы калорий по цели: вес сейчас → желаемый вес → дата',
+    'База продуктов (250): категории, поиск, порции в штуках, редактирование',
+    'Резервная копия JSON, импорт и экспорт CSV'
+  ] }
+];
+const APP_VERSION = CHANGELOG[0].v;
+const MEALS = ['Завтрак', 'Обед', 'Ужин', 'Перекус'];
+const ACTIVITY = [
+  [1.2, 'Сидячий образ жизни'],
+  [1.375, 'Лёгкая активность (1–3 тренировки в неделю)'],
+  [1.55, 'Средняя (3–5 тренировок в неделю)'],
+  [1.725, 'Высокая (6–7 тренировок в неделю)'],
+  [1.9, 'Очень высокая (физический труд + тренировки)']
+];
+const GOALS = { lose: ['Похудение (−15%)', 0.85], maintain: ['Поддержание веса', 1], gain: ['Набор массы (+10%)', 1.10] };
+
+// Категории продуктов
+const CAT = {
+  meat: 'Мясо и птица', fish: 'Рыба и морепродукты', dairy: 'Молочные продукты и яйца',
+  grain: 'Крупы, хлеб, макароны', veg: 'Овощи и зелень', fruit: 'Фрукты и ягоды',
+  nuts: 'Орехи, масла, сухофрукты', legume: 'Бобовые и соя', sweet: 'Сладкое и соусы',
+  ready: 'Готовые блюда и напитки', drink: 'Напитки', other: 'Другое'
+};
+// Встроенная база: [название, ккал, белки, жиры, углеводы (на 100 г), категория, вес 1 шт в граммах (0 = не задан)]
+// Значения примерные, при желании поправьте их во вкладке «Продукты» (кнопка ✎).
+const BASE_FOODS = [
+  ['Куриная грудка варёная', 137, 29.8, 1.8, 0.5, 'meat', 0],
+  ['Гречка варёная', 110, 4.2, 1.1, 21.3, 'grain', 0],
+  ['Рис варёный', 130, 2.7, 0.3, 28, 'grain', 0],
+  ['Яйцо куриное', 157, 12.7, 11.5, 0.7, 'dairy', 55],
+  ['Овсянка на воде', 88, 3, 1.7, 15, 'grain', 0],
+  ['Творог 5%', 121, 17, 5, 1.8, 'dairy', 0],
+  ['Банан', 96, 1.5, 0.2, 21, 'fruit', 120],
+  ['Яблоко', 47, 0.4, 0.4, 9.8, 'fruit', 150],
+  ['Хлеб пшеничный', 242, 8, 1, 48, 'grain', 30],
+  ['Молоко 2.5%', 52, 2.8, 2.5, 4.7, 'dairy', 0],
+  ['Картофель варёный', 82, 2, 0.4, 16.7, 'veg', 100],
+  ['Огурец', 15, 0.8, 0.1, 2.8, 'veg', 100],
+  ['Куриная грудка сырая', 113, 23.6, 1.9, 0.4, 'meat', 0],
+  ['Индейка филе сырое', 114, 23.7, 1.5, 0, 'meat', 0],
+  ['Говядина варёная', 254, 25.8, 16.8, 0, 'meat', 0],
+  ['Фарш говяжий сырой', 254, 17.2, 20, 0, 'meat', 0],
+  ['Сосиски молочные', 266, 11, 24, 1.6, 'meat', 50],
+  ['Колбаса варёная докторская', 257, 12.8, 22.2, 1.5, 'meat', 0],
+  ['Лосось сырой', 208, 20, 13.6, 0, 'fish', 0],
+  ['Треска сырая', 78, 17.7, 0.7, 0, 'fish', 0],
+  ['Минтай сырой', 72, 15.9, 0.9, 0, 'fish', 0],
+  ['Тунец консервированный в собственном соку', 96, 21, 1, 0, 'fish', 0],
+  ['Креветки варёные', 95, 18, 1.1, 0, 'fish', 0],
+  ['Кефир 1%', 40, 3, 1, 4, 'dairy', 0],
+  ['Кефир 2.5%', 53, 2.9, 2.5, 4, 'dairy', 0],
+  ['Йогурт натуральный 2%', 60, 4, 2, 6, 'dairy', 0],
+  ['Творог 0%', 71, 16.5, 0.2, 1.3, 'dairy', 0],
+  ['Творог 9%', 185, 16.7, 9, 2, 'dairy', 0],
+  ['Сметана 15%', 162, 2.6, 15, 3, 'dairy', 0],
+  ['Сыр Российский', 363, 23, 29, 0, 'dairy', 20],
+  ['Сыр Моцарелла', 240, 18, 17, 2, 'dairy', 0],
+  ['Масло сливочное 82%', 748, 0.5, 82.5, 0.8, 'dairy', 0],
+  ['Молоко 3.2%', 60, 2.9, 3.2, 4.7, 'dairy', 0],
+  ['Яичный белок', 48, 11, 0.2, 0.7, 'dairy', 33],
+  ['Овсяные хлопья сухие', 352, 12.3, 6.2, 61.8, 'grain', 0],
+  ['Гречка сухая', 313, 12.6, 3.3, 62.1, 'grain', 0],
+  ['Рис сухой', 344, 6.7, 0.7, 78.9, 'grain', 0],
+  ['Макароны сухие', 344, 10.4, 1.1, 69.7, 'grain', 0],
+  ['Макароны варёные', 112, 3.4, 0.4, 23.2, 'grain', 0],
+  ['Хлеб ржаной', 210, 6.6, 1.2, 40.7, 'grain', 30],
+  ['Хлеб цельнозерновой', 247, 13, 3.4, 41, 'grain', 30],
+  ['Лаваш тонкий', 236, 7.9, 1, 49.6, 'grain', 0],
+  ['Перловка варёная', 109, 3.1, 0.4, 22.2, 'grain', 0],
+  ['Булгур варёный', 83, 3.1, 0.2, 18.6, 'grain', 0],
+  ['Кускус варёный', 112, 3.8, 0.2, 23.2, 'grain', 0],
+  ['Помидор', 20, 1.1, 0.2, 3.7, 'veg', 110],
+  ['Морковь', 32, 1.3, 0.1, 6.9, 'veg', 80],
+  ['Капуста белокочанная', 28, 1.8, 0.1, 4.7, 'veg', 0],
+  ['Брокколи', 34, 2.8, 0.4, 6.6, 'veg', 0],
+  ['Лук репчатый', 41, 1.4, 0, 8.2, 'veg', 80],
+  ['Болгарский перец', 27, 1.3, 0, 5.3, 'veg', 120],
+  ['Свёкла варёная', 49, 1.8, 0.1, 10.8, 'veg', 0],
+  ['Цветная капуста', 30, 2.5, 0.3, 5.4, 'veg', 0],
+  ['Кабачок', 24, 0.6, 0.3, 4.6, 'veg', 0],
+  ['Баклажан', 24, 1.2, 0.1, 4.5, 'veg', 0],
+  ['Шпинат', 23, 2.9, 0.3, 2, 'veg', 0],
+  ['Тыква', 22, 1, 0.1, 4.4, 'veg', 0],
+  ['Кукуруза консервированная', 119, 4.1, 2.3, 22.4, 'veg', 0],
+  ['Горошек зелёный консервированный', 55, 3.6, 0.1, 9, 'veg', 0],
+  ['Чеснок', 143, 6.5, 0.5, 29.9, 'veg', 0],
+  ['Картофель сырой', 77, 2, 0.4, 16.3, 'veg', 100],
+  ['Картофель жареный', 192, 2.8, 9.5, 23.4, 'veg', 0],
+  ['Апельсин', 43, 0.9, 0.2, 8.1, 'fruit', 150],
+  ['Мандарин', 38, 0.8, 0.2, 7.5, 'fruit', 80],
+  ['Груша', 42, 0.4, 0.3, 10.9, 'fruit', 150],
+  ['Виноград', 65, 0.6, 0.2, 16.8, 'fruit', 0],
+  ['Киви', 47, 0.8, 0.4, 8.1, 'fruit', 75],
+  ['Клубника', 41, 0.8, 0.4, 7.5, 'fruit', 0],
+  ['Арбуз', 27, 0.6, 0.1, 5.8, 'fruit', 0],
+  ['Персик', 45, 0.9, 0.1, 11.3, 'fruit', 130],
+  ['Ананас', 49, 0.5, 0.2, 11.8, 'fruit', 0],
+  ['Лимон', 34, 0.9, 0.1, 3, 'fruit', 80],
+  ['Авокадо', 160, 2, 14.7, 1.8, 'fruit', 150],
+  ['Изюм', 264, 2.9, 0.6, 66, 'nuts', 0],
+  ['Курага', 232, 5.2, 0.3, 51, 'nuts', 0],
+  ['Миндаль', 609, 18.6, 53.7, 13, 'nuts', 0],
+  ['Грецкий орех', 654, 15.2, 65.2, 7, 'nuts', 0],
+  ['Арахис', 551, 26.3, 45.2, 9.9, 'nuts', 0],
+  ['Фундук', 628, 15, 61.2, 9.7, 'nuts', 0],
+  ['Подсолнечное масло', 899, 0, 99.9, 0, 'nuts', 0],
+  ['Оливковое масло', 898, 0, 99.8, 0, 'nuts', 0],
+  ['Мёд', 329, 0.8, 0, 81.5, 'sweet', 0],
+  ['Сахар', 399, 0, 0, 99.8, 'sweet', 0],
+  ['Тёмный шоколад', 539, 6.2, 35.4, 48.2, 'sweet', 0],
+  ['Молочный шоколад', 547, 6.9, 35.7, 52.4, 'sweet', 0],
+  ['Печенье овсяное', 437, 6.5, 14.1, 71, 'sweet', 15],
+  ['Мороженое пломбир', 227, 3.2, 15, 20.8, 'sweet', 0],
+  ['Кетчуп', 93, 1.8, 1, 22.2, 'sweet', 0],
+  ['Майонез', 627, 2.4, 67, 3.9, 'sweet', 0],
+  ['Хумус', 166, 7.9, 9.6, 14.3, 'sweet', 0],
+  ['Арахисовая паста', 588, 25, 50, 20, 'sweet', 0],
+  ['Пельмени варёные', 275, 11.9, 12.4, 29, 'ready', 15],
+  ['Пицца', 250, 11, 10, 28, 'ready', 0],
+  ['Кока-кола', 42, 0, 0, 10.6, 'drink', 250],
+  ['Сок апельсиновый', 45, 0.7, 0.2, 10.4, 'drink', 200],
+  ['Нут варёный', 164, 8.9, 2.6, 27.4, 'legume', 0],
+  ['Чечевица варёная', 116, 9, 0.4, 20, 'legume', 0],
+  ['Фасоль красная варёная', 127, 8.7, 0.5, 22.8, 'legume', 0],
+  ['Тофу', 76, 8, 4.8, 1.9, 'legume', 0],
+  ['Свинина нежирная сырая', 142, 19, 7, 0, 'meat', 0],
+  ['Свинина запечённая', 275, 24, 20, 0, 'meat', 0],
+  ['Свинина жареная', 320, 24, 25, 0, 'meat', 0],
+  ['Свиной фарш сырой', 263, 16.3, 21.5, 0, 'meat', 0],
+  ['Фарш куриный сырой', 143, 17.4, 8, 0, 'meat', 0],
+  ['Фарш говяжий и свиной сырой', 250, 16.5, 20, 0, 'meat', 0],
+  ['Говядина сырая', 187, 18.9, 12.4, 0, 'meat', 0],
+  ['Говядина тушёная', 232, 16.8, 18.3, 0, 'meat', 0],
+  ['Куриное бедро с кожей сырое', 211, 17.3, 15.5, 0, 'meat', 0],
+  ['Куриное бедро без кожи сырое', 119, 19.5, 4.1, 0, 'meat', 0],
+  ['Куриная грудка запечённая', 160, 29, 4, 0, 'meat', 0],
+  ['Индейка филе запечённое', 140, 26, 3.5, 0, 'meat', 0],
+  ['Печень говяжья сырая', 127, 17.9, 3.7, 5.3, 'meat', 0],
+  ['Печень куриная сырая', 136, 19.1, 5.9, 0.7, 'meat', 0],
+  ['Ветчина', 279, 22.6, 20.9, 0, 'meat', 0],
+  ['Сельдь солёная', 217, 17, 15, 0, 'fish', 0],
+  ['Скумбрия сырая', 191, 18, 13, 0, 'fish', 0],
+  ['Форель сырая', 141, 19.9, 6.2, 0, 'fish', 0],
+  ['Горбуша сырая', 140, 20.5, 6.5, 0, 'fish', 0],
+  ['Лосось запечённый', 206, 22, 13, 0, 'fish', 0],
+  ['Тунец сырой', 139, 23.7, 4.9, 0, 'fish', 0],
+  ['Хек сырой', 86, 16.6, 2.2, 0, 'fish', 0],
+  ['Судак сырой', 84, 18.4, 1.1, 0, 'fish', 0],
+  ['Кальмар сырой', 75, 18, 0.3, 0, 'fish', 0],
+  ['Икра красная', 245, 31.6, 13.8, 0, 'fish', 0],
+  ['Крабовые палочки', 73, 6, 1, 10, 'fish', 17],
+  ['Сыр классический твёрдый', 350, 25, 27, 0, 'dairy', 20],
+  ['Сыр плавленый', 270, 12, 23, 3, 'dairy', 20],
+  ['Сыр творожный', 250, 5.5, 24, 3, 'dairy', 0],
+  ['Сыр Пармезан', 392, 33, 28, 0, 'dairy', 0],
+  ['Брынза', 260, 17.9, 20.1, 0, 'dairy', 0],
+  ['Сыр Гауда', 356, 25, 27, 2, 'dairy', 20],
+  ['Сыр Чеддер', 403, 25, 33, 1.3, 'dairy', 0],
+  ['Рикотта', 174, 11.3, 13, 3, 'dairy', 0],
+  ['Сыр Адыгейский', 240, 19.8, 14, 1.5, 'dairy', 0],
+  ['Творог 2%', 103, 18, 2, 3.3, 'dairy', 0],
+  ['Йогурт греческий', 73, 9, 2, 4, 'dairy', 0],
+  ['Йогурт фруктовый', 95, 3.5, 2.5, 14, 'dairy', 125],
+  ['Ряженка 4%', 67, 2.9, 4, 4.2, 'dairy', 0],
+  ['Сливки 10%', 118, 2.8, 10, 3.7, 'dairy', 0],
+  ['Сливки 20%', 205, 2.8, 20, 3.6, 'dairy', 0],
+  ['Молоко 1.5%', 44, 2.8, 1.5, 4.7, 'dairy', 0],
+  ['Сметана 20%', 206, 2.8, 20, 3.2, 'dairy', 0],
+  ['Сгущённое молоко', 328, 7.2, 8.5, 56, 'dairy', 0],
+  ['Масло сливочное 72.5%', 661, 0.8, 72.5, 1.3, 'dairy', 0],
+  ['Маргарин', 743, 0.5, 82, 1, 'dairy', 0],
+  ['Яйцо перепелиное', 168, 11.9, 13.1, 0.6, 'dairy', 12],
+  ['Яичный желток', 352, 16.2, 31.2, 1, 'dairy', 18],
+  ['Омлет', 184, 9.6, 15.4, 1.9, 'dairy', 0],
+  ['Протеин сывороточный (порошок)', 400, 80, 6, 8, 'dairy', 30],
+  ['Хлеб чёрный', 210, 6.6, 1.2, 40.7, 'grain', 30],
+  ['Хлеб Бородинский', 208, 6.9, 1.3, 40.9, 'grain', 30],
+  ['Батон нарезной', 262, 7.5, 2.9, 51.4, 'grain', 30],
+  ['Хлебцы цельнозерновые', 310, 10, 2.5, 60, 'grain', 10],
+  ['Тортилья пшеничная', 300, 8, 7, 50, 'grain', 40],
+  ['Булочка сдобная', 339, 7.9, 9.4, 55.6, 'grain', 60],
+  ['Багет', 262, 9, 1, 54, 'grain', 0],
+  ['Овсянка на молоке', 102, 3.2, 4.1, 14.2, 'grain', 0],
+  ['Манная каша на молоке', 98, 3, 3.2, 15.3, 'grain', 0],
+  ['Пшённая каша на воде', 90, 3, 0.8, 17, 'grain', 0],
+  ['Пшено сухое', 348, 11.5, 3.3, 69.3, 'grain', 0],
+  ['Манка сухая', 328, 10.3, 1, 70.6, 'grain', 0],
+  ['Кукурузные хлопья', 360, 7, 1, 80, 'grain', 0],
+  ['Мюсли', 360, 9, 6, 68, 'grain', 0],
+  ['Гранола', 450, 10, 15, 65, 'grain', 0],
+  ['Рис бурый варёный', 111, 2.6, 0.9, 23, 'grain', 0],
+  ['Рис басмати варёный', 121, 3.5, 0.4, 25, 'grain', 0],
+  ['Овощная смесь замороженная', 55, 2.5, 0.5, 10, 'veg', 0],
+  ['Овощная смесь тушёная', 65, 2.5, 2.5, 8, 'veg', 0],
+  ['Салат овощной с маслом', 90, 1.2, 7.5, 5, 'veg', 0],
+  ['Картофельное пюре', 106, 2.5, 4.5, 15, 'veg', 0],
+  ['Картофель запечённый', 93, 2.5, 0.1, 21, 'veg', 120],
+  ['Картофель фри', 312, 3.8, 15, 41, 'veg', 0],
+  ['Капуста квашеная', 23, 1.8, 0.1, 4.4, 'veg', 0],
+  ['Капуста пекинская', 16, 1.2, 0.2, 2, 'veg', 0],
+  ['Салат листовой', 12, 1.2, 0.3, 1.5, 'veg', 0],
+  ['Редис', 20, 1.2, 0.1, 3.4, 'veg', 0],
+  ['Укроп', 40, 2.5, 0.5, 4.5, 'veg', 0],
+  ['Петрушка', 49, 3.7, 0.4, 7.6, 'veg', 0],
+  ['Шампиньоны', 27, 4.3, 1, 0.1, 'veg', 0],
+  ['Фасоль стручковая', 31, 2, 0.2, 4.3, 'veg', 0],
+  ['Спаржа', 22, 1.9, 0.1, 3.2, 'veg', 0],
+  ['Сельдерей стебель', 13, 0.9, 0.1, 2.1, 'veg', 0],
+  ['Кукуруза варёная', 123, 4.1, 2.3, 22.5, 'veg', 0],
+  ['Оливки', 115, 0.8, 10.7, 3.8, 'veg', 0],
+  ['Огурцы солёные', 11, 0.8, 0.1, 1.7, 'veg', 60],
+  ['Томатная паста', 82, 4.8, 0.5, 16.7, 'veg', 0],
+  ['Батат', 86, 1.6, 0.1, 20.1, 'veg', 150],
+  ['Руккола', 25, 2.6, 0.7, 3.7, 'veg', 0],
+  ['Хурма', 67, 0.5, 0, 15.3, 'fruit', 150],
+  ['Гранат', 52, 0.9, 0, 11.2, 'fruit', 0],
+  ['Дыня', 33, 0.6, 0.3, 7.4, 'fruit', 0],
+  ['Слива', 43, 0.8, 0.3, 9.6, 'fruit', 40],
+  ['Абрикос', 41, 0.9, 0.1, 9, 'fruit', 40],
+  ['Черешня', 52, 1.1, 0.4, 11.3, 'fruit', 0],
+  ['Малина', 46, 0.8, 0.5, 8.3, 'fruit', 0],
+  ['Черника', 44, 1.1, 0.6, 7.6, 'fruit', 0],
+  ['Смородина чёрная', 44, 1, 0.4, 7.3, 'fruit', 0],
+  ['Грейпфрут', 35, 0.7, 0.2, 6.5, 'fruit', 250],
+  ['Финики', 292, 2.5, 0.5, 69, 'nuts', 8],
+  ['Чернослив', 231, 2.3, 0.7, 57.5, 'nuts', 8],
+  ['Инжир сушёный', 257, 3.1, 0.8, 57.9, 'nuts', 15],
+  ['Кокосовое масло', 899, 0, 99.9, 0, 'nuts', 0],
+  ['Льняное масло', 898, 0, 99.8, 0, 'nuts', 0],
+  ['Кешью', 600, 18.2, 48.5, 22.5, 'nuts', 0],
+  ['Фисташки', 560, 20, 45, 28, 'nuts', 0],
+  ['Семечки подсолнуха', 578, 20.7, 52.9, 3.4, 'nuts', 0],
+  ['Семена чиа', 486, 16.5, 30.7, 42, 'nuts', 0],
+  ['Семена льна', 534, 18, 42, 29, 'nuts', 0],
+  ['Тыквенные семечки', 559, 30, 49, 11, 'nuts', 0],
+  ['Нут сухой', 364, 19, 6, 61, 'legume', 0],
+  ['Чечевица сухая', 295, 24, 1.5, 46, 'legume', 0],
+  ['Фасоль консервированная', 99, 6, 0.3, 15, 'legume', 0],
+  ['Шоколадная паста', 539, 6.3, 30.9, 57.5, 'sweet', 0],
+  ['Соевый соус', 53, 8, 0, 4.9, 'sweet', 15],
+  ['Горчица', 143, 5.7, 6.4, 22, 'sweet', 0],
+  ['Соус томатный', 50, 1.5, 0.3, 9, 'sweet', 0],
+  ['Зефир', 299, 0.8, 0, 78.3, 'sweet', 35],
+  ['Мармелад', 321, 0.4, 0.1, 79.8, 'sweet', 0],
+  ['Конфеты шоколадные', 500, 4.2, 24, 65, 'sweet', 12],
+  ['Вафли', 520, 3.5, 28, 62, 'sweet', 0],
+  ['Пряники', 336, 4.8, 2.8, 77, 'sweet', 40],
+  ['Круассан', 406, 8.2, 21, 46, 'sweet', 60],
+  ['Варенье', 263, 0.3, 0, 68, 'sweet', 0],
+  ['Мороженое эскимо', 270, 3.5, 16, 28, 'sweet', 70],
+  ['Мороженое молочное', 126, 3.2, 3.5, 20, 'sweet', 0],
+  ['Борщ', 49, 1.1, 2.8, 5, 'ready', 300],
+  ['Суп куриный с лапшой', 40, 3, 1.5, 4, 'ready', 300],
+  ['Плов', 167, 6, 7.5, 19, 'ready', 0],
+  ['Котлета домашняя жареная', 240, 13, 16, 10, 'ready', 80],
+  ['Блины', 233, 6.1, 12.3, 26, 'ready', 50],
+  ['Протеиновый батончик', 368, 30, 12, 35, 'ready', 50],
+  ['Лапша быстрого приготовления сухая', 440, 9, 18, 60, 'ready', 70],
+  ['Чипсы картофельные', 520, 6.5, 33, 50, 'ready', 0],
+  ['Чай чёрный без сахара', 1, 0, 0, 0.3, 'drink', 200],
+  ['Чай зелёный без сахара', 1, 0, 0, 0.2, 'drink', 200],
+  ['Чай с сахаром (1 ч. л. на чашку)', 10, 0, 0, 2.5, 'drink', 200],
+  ['Кофе чёрный без сахара', 2, 0.2, 0, 0.3, 'drink', 200],
+  ['Кофе чёрный с сахаром (2 ч. л. на чашку)', 20, 0.2, 0, 4.8, 'drink', 200],
+  ['Кофе с молоком без сахара', 25, 1.4, 1.3, 2.2, 'drink', 200],
+  ['Капучино', 35, 2, 1.8, 3.5, 'drink', 200],
+  ['Латте', 45, 2.5, 2.2, 4, 'drink', 250],
+  ['Кофе 3 в 1 (порошок, 1 пакетик = 18 г)', 420, 3, 12, 75, 'drink', 18],
+  ['Какао на молоке', 80, 3.2, 3.2, 10, 'drink', 200],
+  ['Сок яблочный', 46, 0.5, 0.1, 11.2, 'drink', 200],
+  ['Сок томатный', 18, 1, 0.2, 3.5, 'drink', 200],
+  ['Компот из сухофруктов', 60, 0.3, 0, 14.5, 'drink', 250],
+  ['Лимонад газированный', 40, 0, 0, 10, 'drink', 330],
+  ['Квас', 27, 0.2, 0, 5.2, 'drink', 250],
+  ['Соевое молоко', 41, 3.3, 1.8, 2.5, 'drink', 0],
+  ['Вода негазированная', 0, 0, 0, 0, 'drink', 250],
+];
+function makeFood(b) {
+  return { id: uid(), name: b[0], kcal: b[1], p: b[2], f: b[3], c: b[4], cat: CAT[b[5]], piece: b[6] || null };
+}
+// Ключ для сравнения названий: без регистра, ё = е, запятая = точка
+function foodKey(s) { return String(s).toLowerCase().replace(/ё/g, 'е').replace(/,/g, '.').replace(/\s+/g, ' ').trim(); }
+// Добавляет в st.foods недостающие продукты базы и дополняет у существующих категорию / вес штуки
+function mergeBase(st) {
+  let added = 0;
+  BASE_FOODS.forEach(b => {
+    const ex = st.foods.find(f => foodKey(f.name) === foodKey(b[0]));
+    if (!ex) { st.foods.push(makeFood(b)); added++; }
+    else { if (!ex.cat) ex.cat = CAT[b[5]]; if (!ex.piece && b[6]) ex.piece = b[6]; }
+  });
+  return added;
+}
+// Однократное обновление старых данных (расширенная база, категории)
+function migrate(st) {
+  if (!st.meta.baseV3) {
+    mergeBase(st);
+    // напитки, которые раньше лежали в «Готовые блюда и напитки», переносим в «Напитки»
+    BASE_FOODS.forEach(b => {
+      if (b[5] !== 'drink') return;
+      const ex = st.foods.find(f => foodKey(f.name) === foodKey(b[0]));
+      if (ex && ex.cat === CAT.ready) ex.cat = CAT.drink;
+    });
+    st.meta.baseV3 = true;
+  }
+  st.foods.forEach(f => { if (!f.cat) f.cat = CAT.other; if (f.piece === undefined) f.piece = null; });
+  return st;
+}
+
+function defaultState() {
+  return {
+    profile: { sex: 'm', age: 30, height: 175, activity: 1.375, goal: 'maintain', customKcal: '',
+      targetKg: '', targetDate: '', startKg: null, startDate: null },
+    foods: BASE_FOODS.map(makeFood),
+    entries: {},   // { 'YYYY-MM-DD': [ {id, meal, name, grams, kcal, p, f, c} ] }
+    weights: [],   // [ {date, kg} ]
+    meta: { baseV3: true }  // служебные отметки (например, что расширенная база уже добавлена)
+  };
+}
+
+let state = load();
+let tab = 'diary';
+let curDate = todayStr();
+let foodFilter = '';
+let histMonth = '', histSearch = '';
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      const d = defaultState();
+      const st = {
+        profile: Object.assign(d.profile, s.profile || {}),
+        foods: Array.isArray(s.foods) ? s.foods : d.foods,
+        entries: s.entries && typeof s.entries === 'object' ? s.entries : {},
+        weights: Array.isArray(s.weights) ? s.weights : [],
+        meta: s.meta && typeof s.meta === 'object' ? s.meta : {}
+      };
+      migrate(st);
+      try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+      return st;
+    }
+  } catch (e) { console.error(e); }
+  return defaultState();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { toast('Не удалось сохранить данные в браузере!'); }
+}
+
+/* ============ УТИЛИТЫ ============ */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function dateToStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function todayStr() { return dateToStr(new Date()); }
+function strToDate(s) { return new Date(s + 'T00:00:00'); }
+function shiftDate(s, days) { const d = strToDate(s); d.setDate(d.getDate() + days); return dateToStr(d); }
+function fmtDate(s) { return strToDate(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? NaN : n; }
+function r(n, d = 0) { const k = Math.pow(10, d); return Math.round(n * k) / k; }
+function val(id) { return document.getElementById(id).value; }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ============ РАСЧЁТЫ ============ */
+function latestWeight() {
+  if (!state.weights.length) return null;
+  return [...state.weights].sort((a, b) => a.date.localeCompare(b.date)).pop().kg;
+}
+// Формула Миффлина — Сан-Жеора
+function calcBMR(w) {
+  const p = state.profile;
+  return 10 * w + 6.25 * p.height - 5 * p.age + (p.sex === 'm' ? 5 : -161);
+}
+const KCAL_PER_KG = 7700; // примерная энергоёмкость 1 кг массы тела
+
+// План: текущий вес -> желаемый вес к дате. Возвращает null, если цель не задана.
+function calcPlan() {
+  const p = state.profile, w = latestWeight(), tk = num(p.targetKg);
+  if (w == null || isNaN(tk) || !p.targetDate) return null;
+  const days = Math.round((strToDate(p.targetDate) - strToDate(todayStr())) / 86400000);
+  const bmr = calcBMR(w), tdee = bmr * p.activity, diff = tk - w;
+  const base = { w, tk, days, diff, bmr: Math.round(bmr), tdee: Math.round(tdee) };
+  if (days <= 0) return Object.assign(base, { expired: true });
+  const perDay = diff * KCAL_PER_KG / days;          // отрицательное = дефицит
+  const raw = tdee + perDay, floor = p.sex === 'm' ? 1500 : 1200;
+  const weekly = diff / days * 7, warnings = [];
+  let target = raw, realisticDate = null;
+  if (diff < 0 && raw < floor) {
+    target = floor;
+    const need = Math.ceil(-diff * KCAL_PER_KG / Math.max(tdee - floor, 1));
+    realisticDate = shiftDate(todayStr(), need);
+    warnings.push('Чтобы успеть к выбранной дате, пришлось бы есть меньше ' + floor + ' ккал в день — это слишком мало. Норма ограничена ' + floor + ' ккал. При такой норме цель реалистичнее достичь к ' + fmtDate(realisticDate) + '.');
+  } else if (Math.abs(weekly) > w * 0.01) {
+    warnings.push('Темп ' + r(Math.abs(weekly), 2) + ' кг в неделю — быстрее ~1% веса в неделю. Это тяжело выдержать; рассмотрите более поздний срок.');
+  }
+  return Object.assign(base, { perDay, raw, target: Math.round(target), weekly, warnings, realisticDate, floor });
+}
+
+function calcTarget() {
+  const p = state.profile;
+  const custom = num(p.customKcal);
+  if (!isNaN(custom) && custom > 0) return { target: custom, bmr: null, tdee: null, custom: true };
+  const w = latestWeight();
+  if (w == null) return { target: 2000, bmr: null, tdee: null, noWeight: true };
+  const plan = calcPlan();
+  if (plan && !plan.expired) return { target: plan.target, bmr: plan.bmr, tdee: plan.tdee, fromPlan: true };
+  const bmr = calcBMR(w);
+  const tdee = bmr * p.activity;
+  return { target: Math.round(tdee * GOALS[p.goal][1]), bmr: Math.round(bmr), tdee: Math.round(tdee) };
+}
+function dayTotals(date) {
+  const list = state.entries[date] || [];
+  return list.reduce((a, e) => ({ kcal: a.kcal + e.kcal, p: a.p + e.p, f: a.f + e.f, c: a.c + e.c }),
+    { kcal: 0, p: 0, f: 0, c: 0 });
+}
+
+/* ============ ГРАФИКИ (чистый SVG) ============ */
+function lineChart(pts) {
+  if (pts.length < 2) return '<p class="muted">Для графика нужно минимум 2 записи веса.</p>';
+  const W = 720, H = 250, L = 42, R = 14, T = 14, B = 28;
+  const xs = pts.map(p => p.t), ys = pts.map(p => p.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  let minY = Math.floor(Math.min(...ys) - 1), maxY = Math.ceil(Math.max(...ys) + 1);
+  if (maxY === minY) maxY = minY + 1;
+  const sx = x => L + (maxX === minX ? 0 : (x - minX) / (maxX - minX)) * (W - L - R);
+  const sy = y => T + (1 - (y - minY) / (maxY - minY)) * (H - T - B);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="График веса">';
+  for (let i = 0; i <= 4; i++) {
+    const v = minY + (maxY - minY) * i / 4, y = sy(v);
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)"/>';
+    s += '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + r(v, 1) + '</text>';
+  }
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + sx(p.t).toFixed(1) + ' ' + sy(p.y).toFixed(1)).join(' ');
+  s += '<path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>';
+  pts.forEach(p => {
+    s += '<circle cx="' + sx(p.t).toFixed(1) + '" cy="' + sy(p.y).toFixed(1) + '" r="3.5" fill="var(--accent)">' +
+      '<title>' + esc(p.label) + ': ' + p.y + ' кг</title></circle>';
+  });
+  s += '<text x="' + L + '" y="' + (H - 8) + '">' + esc(pts[0].label) + '</text>';
+  s += '<text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end">' + esc(pts[pts.length - 1].label) + '</text>';
+  return s + '</svg>';
+}
+
+function barChart(days, target) {
+  const W = 720, H = 200, L = 42, R = 14, T = 14, B = 26;
+  const max = Math.max(target * 1.15, ...days.map(d => d.kcal), 100);
+  const bw = (W - L - R) / days.length;
+  const sy = v => T + (1 - v / max) * (H - T - B);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Калории по дням">';
+  [0, 0.5, 1].forEach(k => {
+    const v = max * k, y = sy(v);
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)"/>';
+    s += '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + Math.round(v) + '</text>';
+  });
+  days.forEach((d, i) => {
+    const x = L + i * bw + bw * 0.15, w = bw * 0.7, y = sy(d.kcal);
+    const over = d.kcal > target;
+    s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' +
+      Math.max(0, H - B - y).toFixed(1) + '" rx="3" fill="' + (over ? 'var(--warn)' : 'var(--accent)') + '">' +
+      '<title>' + esc(fmtDate(d.date)) + ': ' + Math.round(d.kcal) + ' ккал</title></rect>';
+    s += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + strToDate(d.date).getDate() + '</text>';
+  });
+  const ty = sy(target);
+  s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + ty + '" y2="' + ty + '" stroke="var(--ok)" stroke-width="2" stroke-dasharray="6 4"/>';
+  return s + '</svg>';
+}
+
+/* ============ ВКЛАДКА: ДНЕВНИК ============ */
+function renderDiary() {
+  const t = calcTarget(), tot = dayTotals(curDate);
+  const pct = Math.min(100, tot.kcal / t.target * 100), left = t.target - tot.kcal;
+  const kcalFromMacros = tot.p * 4 + tot.f * 9 + tot.c * 4 || 1;
+  const list = state.entries[curDate] || [];
+
+  let h = '<div class="datebar">' +
+    '<button class="btn sec" onclick="moveDate(-1)">←</button>' +
+    '<input type="date" id="dateInput" value="' + curDate + '" onchange="setDate(this.value)">' +
+    '<button class="btn sec" onclick="moveDate(1)">→</button>' +
+    '<button class="btn sec" onclick="setDate(todayStr())">Сегодня</button></div>';
+
+  h += '<div class="card"><div class="row" style="align-items:center"><div><div class="big">' + Math.round(tot.kcal) +
+    ' <span class="muted" style="font-size:15px;font-weight:400">/ ' + t.target + ' ккал</span></div></div>' +
+    '<div style="text-align:right" class="' + (left >= 0 ? 'good' : 'bad') + '">' +
+    (left >= 0 ? 'Осталось ' + Math.round(left) + ' ккал' : 'Превышение ' + Math.round(-left) + ' ккал') + '</div></div>' +
+    '<div class="bar"><div class="' + (left < 0 ? 'over' : '') + '" style="width:' + pct + '%"></div></div>' +
+    '<div class="macros">' +
+    macroBox('Белки', tot.p, tot.p * 4 / kcalFromMacros, 'var(--p)') +
+    macroBox('Жиры', tot.f, tot.f * 9 / kcalFromMacros, 'var(--f)') +
+    macroBox('Углеводы', tot.c, tot.c * 4 / kcalFromMacros, 'var(--c)') + '</div>';
+  const pl = calcPlan();
+  if (pl && !pl.expired) h += '<p class="muted" style="margin:10px 0 0">🎯 ' + r(pl.w, 1) + ' → ' + r(pl.tk, 1) + ' кг к ' + fmtDate(state.profile.targetDate) + ' · осталось ' + pl.days + ' дн.</p>';
+  if (t.noWeight) h += '<p class="muted" style="margin:10px 0 0">Норма пока примерная (2000 ккал): добавьте свой вес во вкладке «Вес» и заполните «Профиль».</p>';
+  h += '</div>';
+
+  // Форма добавления
+  h += '<div class="card"><h2>Добавить приём пищи</h2>' +
+    '<datalist id="foodList">' + state.foods.map(f => '<option value="' + esc(f.name) + '" label="' + esc(fcat(f)) + '">').join('') + '</datalist>' +
+    '<div class="row"><div style="flex:2"><label>Продукт из базы</label><input id="addName" list="foodList" placeholder="Начните вводить…" autocomplete="off" oninput="onFoodPick()" onchange="onFoodPick()"></div>' +
+    '<div><label>Количество</label><input id="addGrams" type="number" min="0" step="any" placeholder="100"></div>' +
+    '<div style="flex:0 0 84px;min-width:84px"><label>Единица</label><select id="addUnit"><option value="g">г</option><option value="pc">шт</option></select></div>' +
+    '<div><label>Приём</label><select id="addMeal">' + mealOptions() + '</select></div>' +
+    '<button class="btn" onclick="addFromBase()">Добавить</button></div>' +
+    '<div id="addHint" class="muted" style="font-size:12px;margin-top:6px"></div>' +
+    '<details style="margin-top:12px"><summary>Быстрый ввод (без базы продуктов)</summary>' +
+    '<div class="row"><div style="flex:2"><label>Название</label><input id="qName" placeholder="Например, обед в кафе"></div>' +
+    '<div><label>Ккал</label><input id="qKcal" type="number" min="0" step="any"></div>' +
+    '<div><label>Б, г</label><input id="qP" type="number" min="0" step="any"></div>' +
+    '<div><label>Ж, г</label><input id="qF" type="number" min="0" step="any"></div>' +
+    '<div><label>У, г</label><input id="qC" type="number" min="0" step="any"></div>' +
+    '<div><label>Приём</label><select id="qMeal">' + mealOptions() + '</select></div>' +
+    '<button class="btn" onclick="addQuick()">Добавить</button></div></details></div>';
+
+  // Список по приёмам пищи
+  h += '<div class="card"><h2>Записи за день</h2>';
+  if (!list.length) h += '<p class="muted">Пока ничего не добавлено.</p>';
+  else {
+    h += '<table><tr><th>Продукт</th><th class="n">г</th><th class="n">Ккал</th><th class="n">Б/Ж/У</th><th></th></tr>';
+    MEALS.forEach(m => {
+      const items = list.filter(e => e.meal === m);
+      if (!items.length) return;
+      const sum = items.reduce((a, e) => a + e.kcal, 0);
+      h += '<tr><td class="meal-h" colspan="2">' + m + '</td><td class="meal-h n">' + Math.round(sum) + '</td><td class="meal-h" colspan="2"></td></tr>';
+      items.forEach(e => {
+        h += '<tr><td>' + esc(e.name) + (e.pieces ? ' <span class="muted">· ' + r(e.pieces, 1) + ' шт</span>' : '') + '</td><td class="n">' + (e.grams ? r(e.grams, 1) : '—') + '</td>' +
+          '<td class="n">' + Math.round(e.kcal) + '</td><td class="n muted">' + r(e.p, 1) + '/' + r(e.f, 1) + '/' + r(e.c, 1) + '</td>' +
+          '<td class="n"><button class="x" title="Удалить" onclick="delEntry(\'' + e.id + '\')">×</button></td></tr>';
+      });
+    });
+    h += '</table>';
+  }
+  h += '</div>';
+
+  // Последние 14 дней
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const d = shiftDate(todayStr(), -i); days.push({ date: d, kcal: dayTotals(d).kcal }); }
+  h += '<div class="card"><h2>Калории за последние 14 дней</h2>' + barChart(days, t.target) +
+    '<p class="muted" style="margin:6px 0 0">Зелёная линия — ваша норма. Красные столбцы — превышение.</p></div>';
+  return h;
+}
+function macroBox(name, g, share, color) {
+  return '<div class="macro" style="border-bottom:3px solid ' + color + '"><b>' + r(g, 1) + ' г</b><span>' + name + ' · ' + Math.round(share * 100) + '%</span></div>';
+}
+function mealOptions() {
+  const hr = new Date().getHours();
+  const def = hr < 11 ? 'Завтрак' : hr < 16 ? 'Обед' : hr < 21 ? 'Ужин' : 'Перекус';
+  return MEALS.map(m => '<option' + (m === def ? ' selected' : '') + '>' + m + '</option>').join('');
+}
+function setDate(d) { if (d) { curDate = d; render(); } }
+function moveDate(n) { curDate = shiftDate(curDate, n); render(); }
+function addEntry(e) {
+  (state.entries[curDate] = state.entries[curDate] || []).push(Object.assign({ id: uid() }, e));
+  save(); render();
+}
+function onFoodPick() {
+  const hint = document.getElementById('addHint'), unit = document.getElementById('addUnit');
+  if (!hint || !unit) return;
+  const food = state.foods.find(f => foodKey(f.name) === foodKey(val('addName')));
+  if (!food) { hint.textContent = ''; return; }
+  const parts = [r(food.kcal, 1) + ' ккал на 100 г'];
+  if (food.piece) parts.push('1 шт = ' + r(food.piece, 1) + ' г');
+  else { parts.push('вес штуки не задан'); if (unit.value === 'pc') unit.value = 'g'; }
+  hint.textContent = parts.join(' · ');
+}
+function addFromBase() {
+  const name = val('addName').trim(), qty = num(val('addGrams')), meal = val('addMeal'), unit = val('addUnit');
+  const food = state.foods.find(f => foodKey(f.name) === foodKey(name));
+  if (!food) return toast('Такого продукта нет в базе. Добавьте его во вкладке «Продукты» или используйте быстрый ввод.');
+  if (isNaN(qty) || qty <= 0) return toast(unit === 'pc' ? 'Укажите, сколько штук.' : 'Укажите вес порции в граммах.');
+  let grams = qty, pieces = 0;
+  if (unit === 'pc') {
+    if (!food.piece) return toast('У этого продукта не задан вес штуки. Задайте его во вкладке «Продукты» (кнопка ✎).');
+    grams = qty * food.piece; pieces = qty;
+  }
+  const k = grams / 100;
+  addEntry({ meal, name: food.name, grams, pieces, kcal: food.kcal * k, p: food.p * k, f: food.f * k, c: food.c * k });
+}
+function addQuick() {
+  const name = val('qName').trim() || 'Без названия', kcal = num(val('qKcal'));
+  if (isNaN(kcal) || kcal < 0) return toast('Укажите калорийность.');
+  const z = v => (isNaN(num(v)) ? 0 : num(v));
+  addEntry({ meal: val('qMeal'), name, grams: 0, kcal, p: z(val('qP')), f: z(val('qF')), c: z(val('qC')) });
+}
+function delEntry(id) {
+  state.entries[curDate] = (state.entries[curDate] || []).filter(e => e.id !== id);
+  if (!state.entries[curDate].length) delete state.entries[curDate];
+  save(); render();
+}
+
+/* ============ ВКЛАДКА: ВЕС ============ */
+function renderWeight() {
+  const sorted = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
+  let h = '<div class="card"><h2>Записать вес</h2><div class="row">' +
+    '<div><label>Дата</label><input type="date" id="wDate" value="' + todayStr() + '"></div>' +
+    '<div><label>Вес, кг</label><input type="number" id="wKg" step="0.1" min="0" placeholder="' + (latestWeight() || '70.0') + '"></div>' +
+    '<button class="btn" onclick="addWeight()">Сохранить</button></div></div>';
+
+  if (sorted.length) {
+    const first = sorted[0].kg, last = sorted[sorted.length - 1].kg, diff = last - first;
+    const minW = Math.min(...sorted.map(w => w.kg));
+    h += '<div class="card"><div class="stats">' +
+      stat('Сейчас', last + ' кг') + stat('Старт', first + ' кг') +
+      stat('Изменение', (diff > 0 ? '+' : '') + r(diff, 1) + ' кг') + stat('Минимум', minW + ' кг') + '</div>' +
+      lineChart(sorted.map(w => ({ t: strToDate(w.date).getTime(), y: w.kg, label: fmtDate(w.date) }))) + '</div>';
+    h += '<div class="card"><h2>История</h2><table><tr><th>Дата</th><th class="n">Вес</th><th class="n">Δ</th><th></th></tr>';
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const w = sorted[i], d = i ? w.kg - sorted[i - 1].kg : null;
+      h += '<tr><td>' + fmtDate(w.date) + '</td><td class="n">' + w.kg + ' кг</td><td class="n muted">' +
+        (d == null ? '—' : (d > 0 ? '+' : '') + r(d, 1)) + '</td>' +
+        '<td class="n"><button class="x" title="Удалить" onclick="delWeight(\'' + w.date + '\')">×</button></td></tr>';
+    }
+    h += '</table></div>';
+  } else h += '<div class="card muted">Записей веса пока нет.</div>';
+  return h;
+}
+function stat(label, v) { return '<div class="stat"><b>' + v + '</b><span>' + label + '</span></div>'; }
+function addWeight() {
+  const date = val('wDate'), kg = num(val('wKg'));
+  if (!date) return toast('Выберите дату.');
+  if (isNaN(kg) || kg < 20 || kg > 400) return toast('Введите корректный вес (20–400 кг).');
+  const k = r(kg, 1), ex = state.weights.find(w => w.date === date);
+  if (ex) ex.kg = k; else state.weights.push({ date, kg: k });
+  save(); render(); toast('Вес сохранён');
+}
+function delWeight(date) { state.weights = state.weights.filter(w => w.date !== date); save(); render(); }
+
+/* ============ ВКЛАДКА: ПРОДУКТЫ ============ */
+let foodCat = '', foodSort = 'name', editFoodId = null;
+const FOOD_SORTS = [['name', 'По названию'], ['kcal_asc', 'Калории: меньше → больше'], ['kcal_desc', 'Калории: больше → меньше'], ['protein', 'Больше белка']];
+
+function fcat(f) { return f.cat || CAT.other; }
+function catOptions(sel, withAll) {
+  return (withAll ? '<option value="">Все категории</option>' : '') +
+    Object.values(CAT).map(c => '<option value="' + esc(c) + '"' + (c === sel ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+}
+function renderFoods() {
+  let h = '<div class="card"><h2>Добавить продукт</h2><p class="muted" style="margin-top:0">Значения указываются на 100 г продукта. ' +
+    '«Вес 1 шт» — необязательно: если задать (например, яйцо = 55 г), в дневнике продукт можно вводить штуками.</p>' +
+    '<div class="row"><div style="flex:2"><label>Название</label><input id="fName"></div>' +
+    '<div><label>Категория</label><select id="fCat">' + catOptions(CAT.other) + '</select></div></div>' +
+    '<div class="row" style="margin-top:10px">' +
+    '<div><label>Ккал</label><input id="fKcal" type="number" min="0" step="any"></div>' +
+    '<div><label>Белки</label><input id="fP" type="number" min="0" step="any"></div>' +
+    '<div><label>Жиры</label><input id="fF" type="number" min="0" step="any"></div>' +
+    '<div><label>Углеводы</label><input id="fC" type="number" min="0" step="any"></div>' +
+    '<div><label>Вес 1 шт, г</label><input id="fPiece" type="number" min="0" step="any" placeholder="необяз."></div>' +
+    '<button class="btn" onclick="addFood()">Добавить</button></div></div>';
+  h += '<div class="card"><h2>База продуктов</h2><div class="row">' +
+    '<div style="flex:2"><label>Поиск</label><input id="foodSearch" placeholder="Название…" value="' + esc(foodFilter) + '" oninput="foodFilter=this.value;renderFoodTable()"></div>' +
+    '<div><label>Категория</label><select onchange="foodCat=this.value;renderFoodTable()">' + catOptions(foodCat, true) + '</select></div>' +
+    '<div><label>Сортировка</label><select onchange="foodSort=this.value;renderFoodTable()">' +
+    FOOD_SORTS.map(s => '<option value="' + s[0] + '"' + (s[0] === foodSort ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></div></div>' +
+    '<div id="foodTable" style="margin-top:10px"></div>' +
+    '<div style="margin-top:12px"><button class="btn sec" onclick="addMissingBase()">Добавить недостающие продукты из расширенной базы</button></div></div>';
+  return h;
+}
+function renderFoodTable() {
+  const q = foodKey(foodFilter);
+  let list = state.foods.filter(f => (!q || foodKey(f.name).includes(q)) && (!foodCat || fcat(f) === foodCat));
+  let fuzzy = false;
+  if (!list.length && q.length >= 4) {   // нет точных совпадений — ищем по началу слова (на случай опечатки)
+    const part = q.slice(0, 4);
+    list = state.foods.filter(f => foodKey(f.name).includes(part) && (!foodCat || fcat(f) === foodCat));
+    fuzzy = list.length > 0;
+  }
+  // при поиске сначала названия, начинающиеся с запроса, затем слова с таким началом, затем остальные
+  const rank = f => {
+    if (!q) return 0;
+    const k = foodKey(f.name);
+    return k.startsWith(q) ? 0 : (k.split(/[\s(]+/).some(w => w.startsWith(q)) ? 1 : 2);
+  };
+  const by = {
+    name: (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ru'), kcal_asc: (a, b) => a.kcal - b.kcal,
+    kcal_desc: (a, b) => b.kcal - a.kcal, protein: (a, b) => b.p - a.p
+  };
+  list.sort(by[foodSort] || by.name);
+  let h = '<div class="muted" style="margin-bottom:6px">' + (fuzzy ? 'Точных совпадений нет, показаны похожие. ' : '') + 'Показано: ' + list.length + ' из ' + state.foods.length + '</div>' +
+    '<table><tr><th>Название</th><th class="n">Ккал</th><th class="n">Б</th><th class="n">Ж</th><th class="n">У</th><th class="n">1 шт</th><th></th></tr>';
+  list.forEach(f => {
+    if (f.id === editFoodId) { h += editRow(f); return; }
+    h += '<tr><td>' + esc(f.name) + '<div class="muted" style="font-size:12px">' + esc(fcat(f)) + '</div></td>' +
+      '<td class="n">' + r(f.kcal, 1) + '</td><td class="n">' + r(f.p, 1) + '</td><td class="n">' + r(f.f, 1) + '</td><td class="n">' + r(f.c, 1) + '</td>' +
+      '<td class="n">' + (f.piece ? r(f.piece, 1) + ' г' : '—') + '</td>' +
+      '<td class="n"><button class="x" title="Изменить" onclick="editFood(\'' + f.id + '\')">✎</button>' +
+      '<button class="x" title="Удалить" onclick="delFood(\'' + f.id + '\')">×</button></td></tr>';
+  });
+  if (!list.length) h += '<tr><td colspan="7" class="muted">Ничего не найдено.</td></tr>';
+  document.getElementById('foodTable').innerHTML = h + '</table>';
+}
+function editRow(f) {
+  return '<tr><td colspan="7" style="background:var(--accent-soft)"><div class="row">' +
+    '<div style="flex:2"><label>Название</label><input id="eName" value="' + esc(f.name) + '"></div>' +
+    '<div><label>Категория</label><select id="eCat">' + catOptions(fcat(f)) + '</select></div></div>' +
+    '<div class="row" style="margin-top:8px">' +
+    '<div><label>Ккал</label><input id="eKcal" type="number" min="0" step="any" value="' + f.kcal + '"></div>' +
+    '<div><label>Белки</label><input id="eP" type="number" min="0" step="any" value="' + f.p + '"></div>' +
+    '<div><label>Жиры</label><input id="eF" type="number" min="0" step="any" value="' + f.f + '"></div>' +
+    '<div><label>Углеводы</label><input id="eC" type="number" min="0" step="any" value="' + f.c + '"></div>' +
+    '<div><label>Вес 1 шт, г</label><input id="ePiece" type="number" min="0" step="any" value="' + (f.piece || '') + '"></div>' +
+    '<button class="btn" onclick="saveFood(\'' + f.id + '\')">Сохранить</button>' +
+    '<button class="btn sec" onclick="editFoodId=null;renderFoodTable()">Отмена</button></div></td></tr>';
+}
+function editFood(id) { editFoodId = id; renderFoodTable(); }
+function saveFood(id) {
+  const f = state.foods.find(x => x.id === id); if (!f) return;
+  const name = val('eName').trim(), kcal = num(val('eKcal'));
+  if (!name) return toast('Введите название.');
+  if (isNaN(kcal) || kcal < 0) return toast('Укажите калорийность на 100 г.');
+  if (state.foods.some(x => x.id !== id && foodKey(x.name) === foodKey(name))) return toast('Продукт с таким названием уже есть.');
+  const z = v => (isNaN(num(v)) ? 0 : num(v)), piece = num(val('ePiece'));
+  Object.assign(f, { name, cat: val('eCat'), kcal, p: z(val('eP')), f: z(val('eF')), c: z(val('eC')), piece: piece > 0 ? piece : null });
+  editFoodId = null; save(); renderFoodTable(); toast('Продукт изменён');
+}
+function addFood() {
+  const name = val('fName').trim(), kcal = num(val('fKcal'));
+  if (!name) return toast('Введите название.');
+  if (isNaN(kcal) || kcal < 0) return toast('Укажите калорийность на 100 г.');
+  if (state.foods.some(f => foodKey(f.name) === foodKey(name))) return toast('Такой продукт уже есть.');
+  const z = v => (isNaN(num(v)) ? 0 : num(v)), piece = num(val('fPiece'));
+  state.foods.push({ id: uid(), name, cat: val('fCat'), kcal, p: z(val('fP')), f: z(val('fF')), c: z(val('fC')), piece: piece > 0 ? piece : null });
+  save(); render(); toast('Продукт добавлен');
+}
+function delFood(id) {
+  const f = state.foods.find(x => x.id === id); if (!f) return;
+  if (!confirm('Удалить продукт «' + f.name + '» из базы? Записи в дневнике останутся.')) return;
+  state.foods = state.foods.filter(x => x.id !== id); save(); renderFoodTable();
+}
+function addMissingBase() {
+  const n = mergeBase(state); save(); render();
+  toast(n ? 'Добавлено продуктов: ' + n : 'Все продукты расширенной базы уже есть.');
+}
+
+/* ============ ВКЛАДКА: ПРОФИЛЬ ============ */
+function renderProfile() {
+  const p = state.profile, t = calcTarget();
+  let h = planCardHtml() + '<div class="card"><h2>Профиль</h2><div class="row">' +
+    '<div><label>Пол</label><select id="pSex"><option value="m"' + (p.sex === 'm' ? ' selected' : '') + '>Мужской</option>' +
+    '<option value="f"' + (p.sex === 'f' ? ' selected' : '') + '>Женский</option></select></div>' +
+    '<div><label>Возраст</label><input id="pAge" type="number" value="' + esc(p.age) + '"></div>' +
+    '<div><label>Рост, см</label><input id="pHeight" type="number" value="' + esc(p.height) + '"></div></div>' +
+    '<div class="row" style="margin-top:10px"><div style="flex:2"><label>Активность</label><select id="pAct">' +
+    ACTIVITY.map(a => '<option value="' + a[0] + '"' + (a[0] === p.activity ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select></div>' +
+    '<div style="flex:2"><label>Цель без даты (работает, если план выше не задан)</label><select id="pGoal">' +
+    Object.keys(GOALS).map(k => '<option value="' + k + '"' + (k === p.goal ? ' selected' : '') + '>' + GOALS[k][0] + '</option>').join('') + '</select></div></div>' +
+    '<div class="row" style="margin-top:10px"><div><label>Своя норма, ккал (необязательно — перекроет расчёт)</label>' +
+    '<input id="pCustom" type="number" min="0" value="' + esc(p.customKcal) + '"></div>' +
+    '<button class="btn" onclick="saveProfile()">Сохранить</button></div></div>';
+
+  h += '<div class="card"><h2>Расчёт нормы</h2>';
+  if (t.custom) h += '<p>Используется ваша норма: <b>' + t.target + ' ккал</b> в день.</p>';
+  else if (t.noWeight) h += '<p class="muted">Добавьте вес во вкладке «Вес», чтобы рассчитать норму.</p>';
+  else h += '<div class="stats">' + stat('Базовый обмен', t.bmr + ' ккал') + stat('С учётом активности', t.tdee + ' ккал') +
+    stat('Ваша цель', t.target + ' ккал') + '</div><p class="muted" style="margin:0">Формула Миффлина — Сан-Жеора по последнему записанному весу. Это ориентир, а не медицинская рекомендация.</p>';
+  h += '</div>';
+
+  h += '<div class="card"><h2>Данные</h2><p class="muted" style="margin-top:0">Всё хранится только в этом браузере на вашем ПК. ' +
+    'Делайте резервную копию — если очистить данные сайтов в браузере, записи пропадут.</p><div class="row" style="align-items:center">' +
+    '<button class="btn" onclick="exportJSON()">Резервная копия (JSON)</button>' +
+    '<button class="btn sec" onclick="document.getElementById(\'importFile\').click()">Загрузить копию</button>' +
+    '<button class="btn sec" onclick="exportCSV(\'diary\')">Дневник (CSV)</button>' +
+    '<button class="btn sec" onclick="exportCSV(\'weight\')">Вес (CSV)</button>' +
+    '<button class="btn sec" onclick="exportCSV(\'foods\')">Продукты (CSV)</button>' +
+    '<button class="btn danger" onclick="resetAll()">Стереть всё</button></div>' +
+    '<input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJSON(this)"></div>';
+
+  h += '<div class="card"><h2>Импорт из файла (CSV)</h2>' +
+    '<p class="muted" style="margin-top:0">Загрузите CSV с калориями, весом или продуктами — тип определяется по заголовкам, данные <b>добавляются</b> к существующим. ' +
+    'Файл из Excel: «Сохранить как → CSV». Подходят разделители <code>;</code> <code>,</code> и табуляция.</p>' +
+    '<ul class="muted" style="margin:0 0 10px;padding-left:20px">' +
+    '<li><b>Дневник:</b> <code>Дата;Приём;Продукт;Граммы;Ккал;Белки;Жиры;Углеводы</code>. Если Ккал пусто, а продукт и граммы есть в вашей базе, калории посчитаются сами.</li>' +
+    '<li><b>Вес:</b> <code>Дата;Вес</code></li>' +
+    '<li><b>Продукты (на 100 г):</b> <code>Название;Ккал;Белки;Жиры;Углеводы</code> (по желанию ещё <code>Категория</code> и <code>Вес 1 шт, г</code>)</li></ul>' +
+    '<div class="row" style="align-items:center"><button class="btn" onclick="document.getElementById(\'csvFile\').click()">Выбрать CSV-файл</button>' +
+    '<button class="btn sec" onclick="downloadTemplate()">Скачать шаблон</button></div>' +
+    '<input type="file" id="csvFile" accept=".csv,.txt,text/csv" style="display:none" onchange="importCSV(this)"></div>';
+
+  h += '<div class="card"><h2>ℹ️ О приложении</h2><p style="margin-top:0">Версия <b>' + APP_VERSION + '</b> · ' + offlineStatus() + '</p>' +
+    '<div class="row" style="align-items:center"><button class="btn" onclick="checkUpdate()">Проверить обновление</button></div>' +
+    '<details style="margin-top:12px"><summary>Что нового</summary>' +
+    CHANGELOG.map(c => '<p style="margin:10px 0 4px"><b>Версия ' + esc(c.v) + '</b> <span class="muted">· ' + fmtDate(c.date) + '</span></p>' +
+      '<ul style="margin:0;padding-left:20px">' + c.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>').join('') + '</details></div>';
+  return h;
+}
+function saveProfile() {
+  const age = num(val('pAge')), height = num(val('pHeight'));
+  if (isNaN(age) || age < 10 || age > 120) return toast('Проверьте возраст.');
+  if (isNaN(height) || height < 80 || height > 250) return toast('Проверьте рост.');
+  state.profile = Object.assign({}, state.profile, { sex: val('pSex'), age, height, activity: parseFloat(val('pAct')), goal: val('pGoal'), customKcal: val('pCustom').trim() });
+  save(); render(); toast('Профиль сохранён');
+}
+
+/* ---- Цель по весу ---- */
+function planCardHtml() {
+  const p = state.profile, w = latestWeight(), pl = calcPlan();
+  let h = '<div class="card"><h2>🎯 Цель по весу</h2><p class="muted" style="margin-top:0">Укажите вес сейчас, желаемый вес и дату — приложение рассчитает, сколько калорий есть в день. ' +
+    'Пол, возраст, рост и активность берутся из блока «Профиль» ниже — заполните его.</p><div class="row">' +
+    '<div><label>Вес сейчас, кг</label><input id="gCur" type="number" step="0.1" min="0" value="' + (w != null ? w : '') + '"></div>' +
+    '<div><label>Желаемый вес, кг</label><input id="gTarget" type="number" step="0.1" min="0" value="' + esc(p.targetKg) + '"></div>' +
+    '<div><label>К дате</label><input id="gDate" type="date" min="' + shiftDate(todayStr(), 1) + '" value="' + esc(p.targetDate) + '"></div>' +
+    '<button class="btn" onclick="savePlan()">Рассчитать</button></div>';
+  if (pl && pl.expired) {
+    h += '<p class="bad" style="margin-bottom:0">Дата цели уже прошла — укажите новую дату.</p>';
+  } else if (pl) {
+    const left = pl.diff === 0 ? 0 : pl.diff;
+    h += '<div style="margin-top:14px"><div class="muted">Рекомендуемая норма на каждый день</div><div class="big good">' + pl.target + ' ккал</div></div>' +
+      '<div class="stats" style="margin-top:10px">' +
+      stat('Осталось дней', pl.days) +
+      stat('Изменить вес', (left > 0 ? '+' : '') + r(left, 1) + ' кг') +
+      stat('Темп в неделю', (pl.weekly > 0 ? '+' : '') + r(pl.weekly, 2) + ' кг') +
+      stat('Поддержание веса', pl.tdee + ' ккал') +
+      stat(pl.perDay <= 0 ? 'Дефицит в день' : 'Профицит в день', Math.abs(Math.round(pl.tdee - pl.target)) + ' ккал') + '</div>';
+    if (p.startKg != null && p.startKg !== num(p.targetKg)) {
+      const pct = Math.max(0, Math.min(100, (p.startKg - pl.w) / (p.startKg - pl.tk) * 100));
+      h += '<div class="muted">Прогресс: старт ' + p.startKg + ' кг (' + fmtDate(p.startDate) + ') → цель ' + p.targetKg + ' кг · ' + Math.round(pct) + '%</div>' +
+        '<div class="bar"><div style="width:' + pct + '%"></div></div>';
+    }
+    pl.warnings.forEach(w2 => { h += '<p class="bad" style="margin:8px 0 0">⚠️ ' + esc(w2) + '</p>'; });
+    h += '<p class="muted" style="margin:10px 0 0">Расчёт: норма поддержания по формуле Миффлина — Сан-Жеора, 1 кг ≈ 7700 ккал. Это ориентир, а не медицинская рекомендация. ' +
+      'Норму пересчитывает каждый раз, когда вы записываете новый вес.</p>' +
+      '<div style="margin-top:10px"><button class="btn danger" onclick="clearPlan()">Сбросить цель</button></div>';
+  }
+  return h + '</div>';
+}
+function savePlan() {
+  const cur = num(val('gCur')), tk = num(val('gTarget')), date = val('gDate');
+  if (isNaN(cur) || cur < 20 || cur > 400) return toast('Введите вес сейчас (20–400 кг).');
+  if (isNaN(tk) || tk < 20 || tk > 400) return toast('Введите желаемый вес (20–400 кг).');
+  if (!date || date <= todayStr()) return toast('Выберите дату в будущем.');
+  const k = r(cur, 1), today = todayStr(), tk1 = r(tk, 1);
+  if (latestWeight() !== k) {
+    const ex = state.weights.find(w => w.date === today);
+    if (ex) ex.kg = k; else state.weights.push({ date: today, kg: k });
+  }
+  const p = state.profile;
+  if (p.startKg == null || num(p.targetKg) !== tk1) { p.startKg = k; p.startDate = today; }
+  p.targetKg = tk1; p.targetDate = date;
+  save(); render(); toast('Цель сохранена, норма рассчитана');
+}
+function clearPlan() {
+  Object.assign(state.profile, { targetKg: '', targetDate: '', startKg: null, startDate: null });
+  save(); render(); toast('Цель сброшена');
+}
+
+/* ---- История по дням ---- */
+function renderHistory() {
+  const months = [...new Set(Object.keys(state.entries).filter(d => state.entries[d].length).map(d => d.slice(0, 7)))].sort().reverse();
+  let h = '<div class="card"><div class="row"><div><label>Месяц</label><select id="hMonth" onchange="histMonth=this.value;renderHistoryList()">' +
+    '<option value="">Все</option>' + months.map(m => '<option value="' + m + '"' + (m === histMonth ? ' selected' : '') + '>' +
+      strToDate(m + '-01').toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }) + '</option>').join('') + '</select></div>' +
+    '<div style="flex:2"><label>Найти продукт</label><input id="hSearch" placeholder="Например, гречка" value="' + esc(histSearch) + '" oninput="histSearch=this.value;renderHistoryList()"></div></div></div>' +
+    '<div id="histList"></div>';
+  return h;
+}
+function renderHistoryList() {
+  const q = histSearch.trim().toLowerCase(), target = calcTarget().target;
+  const dates = Object.keys(state.entries).filter(d => state.entries[d].length && (!histMonth || d.startsWith(histMonth)) &&
+    (!q || state.entries[d].some(e => e.name.toLowerCase().includes(q)))).sort().reverse();
+  let h = '';
+  if (!dates.length) h = '<div class="card muted">Записей не найдено.</div>';
+  dates.forEach((d, i) => {
+    const tot = dayTotals(d), w = state.weights.find(x => x.date === d);
+    h += '<details class="card day"' + (i < 7 ? ' open' : '') + '><summary><b>' +
+      strToDate(d).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + '</b> — ' +
+      '<span class="' + (tot.kcal > target ? 'bad' : 'good') + '">' + Math.round(tot.kcal) + ' ккал</span>' +
+      (w ? ' · ⚖️ ' + w.kg + ' кг' : '') + '</summary>';
+    MEALS.forEach(m => {
+      const items = state.entries[d].filter(e => e.meal === m);
+      if (!items.length) return;
+      h += '<div style="margin-top:8px"><b>' + m + '</b> <span class="muted">— ' + Math.round(items.reduce((a, e) => a + e.kcal, 0)) + ' ккал</span>';
+      items.forEach(e => {
+        h += '<div class="' + (q && e.name.toLowerCase().includes(q) ? 'hit' : '') + '" style="padding:2px 0 2px 12px">' + esc(e.name) +
+          (e.pieces ? ', ' + r(e.pieces, 1) + ' шт (' + r(e.grams, 1) + ' г)' : (e.grams ? ', ' + r(e.grams, 1) + ' г' : '')) + ' <span class="muted">— ' + Math.round(e.kcal) + ' ккал · Б ' + r(e.p, 1) + ' Ж ' + r(e.f, 1) + ' У ' + r(e.c, 1) + '</span></div>';
+      });
+      h += '</div>';
+    });
+    h += '<div class="muted" style="margin-top:8px">Итого: Б ' + r(tot.p, 1) + ' · Ж ' + r(tot.f, 1) + ' · У ' + r(tot.c, 1) + ' г · норма сейчас ' + target + ' ккал</div>' +
+      '<div style="margin-top:8px"><button class="btn sec" onclick="openDay(\'' + d + '\')">Открыть в дневнике</button></div></details>';
+  });
+  document.getElementById('histList').innerHTML = h;
+}
+function openDay(d) { curDate = d; tab = 'diary'; render(); window.scrollTo(0, 0); }
+
+/* ============ ЭКСПОРТ / ИМПОРТ ============ */
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportJSON() { download('calorie-tracker-backup-' + todayStr() + '.json', JSON.stringify(state, null, 2), 'application/json'); }
+function csvCell(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+function exportCSV(kind) {
+  let rows;
+  if (kind === 'diary') {
+    rows = [['Дата', 'Приём', 'Продукт', 'Граммы', 'Ккал', 'Белки', 'Жиры', 'Углеводы']];
+    Object.keys(state.entries).sort().forEach(d => state.entries[d].forEach(e =>
+      rows.push([d, e.meal, e.name, r(e.grams, 1), r(e.kcal, 1), r(e.p, 1), r(e.f, 1), r(e.c, 1)])));
+  } else if (kind === 'foods') {
+    rows = [['Название', 'Ккал', 'Белки', 'Жиры', 'Углеводы', 'Категория', 'Вес 1 шт, г']];
+    state.foods.forEach(f => rows.push([f.name, f.kcal, f.p, f.f, f.c, fcat(f), f.piece || '']));
+  } else {
+    rows = [['Дата', 'Вес, кг']];
+    [...state.weights].sort((a, b) => a.date.localeCompare(b.date)).forEach(w => rows.push([w.date, w.kg]));
+  }
+  // ; и BOM — чтобы файл корректно открывался в русском Excel
+  download('calorie-tracker-' + kind + '.csv', '﻿' + rows.map(x => x.map(csvCell).join(';')).join('\r\n'), 'text/csv');
+}
+function importJSON(input) {
+  const file = input.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const s = JSON.parse(rd.result);
+      if (!s || typeof s !== 'object' || !s.entries || !Array.isArray(s.weights) || !Array.isArray(s.foods)) throw new Error('bad');
+      if (!confirm('Текущие данные будут заменены данными из файла. Продолжить?')) return;
+      localStorage.setItem(KEY, JSON.stringify(s)); state = load(); render(); toast('Данные загружены');
+    } catch (e) { toast('Не удалось прочитать файл: это не резервная копия приложения.'); }
+    input.value = '';
+  };
+  rd.readAsText(file);
+}
+/* ---- Импорт CSV ---- */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/)[0] || '';
+  const cnt = ch => first.split(ch).length - 1;
+  const delim = cnt(';') >= cnt('\t') && cnt(';') >= cnt(',') ? ';' : (cnt('\t') >= cnt(',') ? '\t' : ',');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); cell = ''; rows.push(row); row = [];
+    } else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+function normDate(s) {
+  s = String(s).trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) { const k = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/); if (k) m = [0, k[3], k[2], k[1]]; }
+  if (!m) return null;
+  const d = m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+  const dt = strToDate(d);
+  return isNaN(dt.getTime()) || dateToStr(dt) !== d ? null : d;
+}
+const CSV_COLS = {
+  date: ['дата', 'date'], meal: ['приём', 'прием', 'meal'],
+  name: ['продукт', 'название', 'name', 'product'], grams: ['граммы', 'г', 'grams', 'вес порции'],
+  kcal: ['ккал', 'kcal', 'калории', 'calories'], p: ['белки', 'б', 'protein'],
+  f: ['жиры', 'ж', 'fat'], c: ['углеводы', 'у', 'carbs'], kg: ['вес', 'вес, кг', 'kg', 'weight'],
+  cat: ['категория', 'category'], piece: ['вес 1 шт, г', 'вес 1 шт', '1 шт', 'piece']
+};
+function importCSV(input) {
+  const file = input.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try { toast(doImportCSV(parseCSV(String(rd.result)))); }
+    catch (e) { console.error(e); toast('Не удалось прочитать CSV-файл.'); }
+    input.value = '';
+  };
+  rd.readAsText(file, 'utf-8');
+}
+function doImportCSV(rows) {
+  if (rows.length < 2) return 'Файл пустой или в нём только заголовок.';
+  const head = rows[0].map(x => x.trim().toLowerCase()), col = {};
+  for (const k in CSV_COLS) col[k] = head.findIndex(h => CSV_COLS[k].includes(h));
+  const get = (row, k) => (col[k] >= 0 && row[col[k]] != null ? row[col[k]].trim() : '');
+  const numOr0 = v => { const n = num(v); return isNaN(n) || n < 0 ? 0 : n; };
+  let added = 0, skipped = 0;
+
+  if (col.date >= 0 && (col.name >= 0 || col.kcal >= 0)) {            // ДНЕВНИК
+    for (const row of rows.slice(1)) {
+      const date = normDate(get(row, 'date')), grams = numOr0(get(row, 'grams'));
+      const name = get(row, 'name') || 'Без названия';
+      let kcal = num(get(row, 'kcal')), p = numOr0(get(row, 'p')), f = numOr0(get(row, 'f')), c = numOr0(get(row, 'c'));
+      if (isNaN(kcal)) {                                               // считаем по базе продуктов
+        const food = state.foods.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if (!food || !grams) { skipped++; continue; }
+        const k = grams / 100; kcal = food.kcal * k; p = food.p * k; f = food.f * k; c = food.c * k;
+      }
+      if (!date || kcal < 0) { skipped++; continue; }
+      const mealRaw = get(row, 'meal').toLowerCase();
+      const meal = MEALS.find(m => m.toLowerCase() === mealRaw) || 'Перекус';
+      const list = (state.entries[date] = state.entries[date] || []);
+      if (list.some(e => e.meal === meal && e.name === name && Math.round(e.kcal) === Math.round(kcal) && Math.round(e.grams) === Math.round(grams))) { skipped++; continue; }
+      list.push({ id: uid(), meal, name, grams, kcal, p, f, c }); added++;
+    }
+    save(); render();
+    return 'Дневник: добавлено записей — ' + added + (skipped ? ', пропущено — ' + skipped : '');
+  }
+  if (col.date >= 0 && col.kg >= 0) {                                  // ВЕС
+    for (const row of rows.slice(1)) {
+      const date = normDate(get(row, 'date')), kg = num(get(row, 'kg'));
+      if (!date || isNaN(kg) || kg < 20 || kg > 400) { skipped++; continue; }
+      const ex = state.weights.find(w => w.date === date);
+      if (ex) ex.kg = r(kg, 1); else state.weights.push({ date, kg: r(kg, 1) });
+      added++;
+    }
+    save(); render();
+    return 'Вес: записей загружено — ' + added + (skipped ? ', пропущено — ' + skipped : '');
+  }
+  if (col.name >= 0 && col.kcal >= 0) {                                // ПРОДУКТЫ
+    for (const row of rows.slice(1)) {
+      const name = get(row, 'name'), kcal = num(get(row, 'kcal'));
+      if (!name || isNaN(kcal) || kcal < 0) { skipped++; continue; }
+      const food = { name, kcal, p: numOr0(get(row, 'p')), f: numOr0(get(row, 'f')), c: numOr0(get(row, 'c')) };
+      const catName = Object.values(CAT).find(x => x.toLowerCase() === get(row, 'cat').toLowerCase());
+      const pc = num(get(row, 'piece'));
+      if (catName) food.cat = catName;
+      if (pc > 0) food.piece = pc;
+      const ex = state.foods.find(x => foodKey(x.name) === foodKey(name));
+      if (ex) Object.assign(ex, food); else state.foods.push(Object.assign({ id: uid(), cat: CAT.other, piece: null }, food));
+      added++;
+    }
+    save(); render();
+    return 'Продукты: добавлено или обновлено — ' + added + (skipped ? ', пропущено — ' + skipped : '');
+  }
+  return 'Не распознан формат. Проверьте заголовки столбцов (см. подсказку выше) или скачайте шаблон.';
+}
+function downloadTemplate() {
+  const rows = [['Дата', 'Приём', 'Продукт', 'Граммы', 'Ккал', 'Белки', 'Жиры', 'Углеводы'],
+    [todayStr(), 'Завтрак', 'Овсянка на воде', 250, '', '', '', ''],
+    [todayStr(), 'Обед', 'Обед в кафе', '', 650, 30, 25, 70]];
+  download('calorie-tracker-template.csv', '﻿' + rows.map(x => x.map(csvCell).join(';')).join('\r\n'), 'text/csv');
+}
+function resetAll() {
+  if (!confirm('Удалить ВСЕ данные (дневник, вес, продукты)? Это нельзя отменить.')) return;
+  localStorage.removeItem(KEY); state = defaultState(); save(); render(); toast('Данные стёрты');
+}
+
+/* ============ ОФЛАЙН И ОБНОВЛЕНИЯ ============ */
+function offlineStatus() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return 'офлайн-режим доступен только в версии по ссылке (не в локальном файле)';
+  return navigator.serviceWorker.controller ? 'офлайн-режим включён ✓' : 'офлайн-режим включится после ближайшего повторного открытия';
+}
+function registerSW() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;   // при разработке не мешаем
+  navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(APP_VERSION)).catch(e => console.warn('SW:', e));
+}
+function checkUpdate() {
+  toast('Проверяю обновление…');
+  const reload = () => setTimeout(() => location.reload(), 400);
+  if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistration) {
+    navigator.serviceWorker.getRegistration().then(r => (r ? r.update() : null)).catch(() => {}).then(reload);
+  } else reload();
+}
+
+/* ============ КАРКАС ============ */
+const TABS = [['diary', '📓 Дневник'], ['history', '📅 История'], ['weight', '⚖️ Вес'], ['foods', '🍎 Продукты'], ['profile', '🎯 Цель и профиль']];
+function render() {
+  document.getElementById('nav').innerHTML = TABS.map(t =>
+    '<button class="' + (tab === t[0] ? 'active' : '') + '" onclick="tab=\'' + t[0] + '\';render()">' + t[1] + '</button>').join('');
+  const v = document.getElementById('view');
+  v.innerHTML = tab === 'diary' ? renderDiary() : tab === 'history' ? renderHistory() : tab === 'weight' ? renderWeight() : tab === 'foods' ? renderFoods() : renderProfile();
+  if (tab === 'foods') renderFoodTable();
+  if (tab === 'history') renderHistoryList();
+}
+render();
+document.getElementById('ver').textContent = 'v' + APP_VERSION;
+if (state.meta.lastVersion && state.meta.lastVersion !== APP_VERSION) {
+  toast('Приложение обновлено до версии ' + APP_VERSION + '. Что нового — в «Цель и профиль».');
+}
+if (state.meta.lastVersion !== APP_VERSION) { state.meta.lastVersion = APP_VERSION; save(); }
+registerSW();
+</script>
+</body>
+</html>
